@@ -324,7 +324,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <button id="currentWeek" type="button" aria-controls="weekSchedule" data-i18n="이번 주">이번 주</button>
 <button id="nextWeek" type="button" aria-controls="weekSchedule"><span data-i18n="다음 주">다음 주</span> ›</button>
 </div></header>
-<nav class="nav" aria-label="바로가기" data-i18n-label="바로가기"><a href="#live" data-i18n="지금">지금</a><a href="#upcoming" data-i18n="오늘 남은 일정">오늘 남은 일정</a><a href="#tomorrow" data-i18n="내일 일정">내일 일정</a><a href="#guide" data-i18n="길드 결투 준비">길드 결투 준비</a><a href="#survival" data-i18n="서바이벌">서바이벌</a><a class="poster-link" href="#poster">🎨 <span data-i18n="포스터 만들기 (간부용)">포스터 만들기 (간부용)</span></a></nav>
+<nav class="nav" aria-label="바로가기" data-i18n-label="바로가기"><a href="#live" data-i18n="지금">지금</a><a href="#upcoming" data-i18n="오늘 남은 일정">오늘 남은 일정</a><a href="#tomorrow" data-i18n="내일 일정">내일 일정</a><a href="#guide" data-i18n="길드 결투 준비">길드 결투 준비</a><a href="#survival" data-i18n="서바이벌">서바이벌</a><a class="poster-link" href="#" role="button">🎨 <span data-i18n="포스터 만들기 (간부용)">포스터 만들기 (간부용)</span></a></nav>
 <section class="section week-picker" id="weekSchedule" aria-labelledby="weekScheduleHeading">
 <div class="heading"><h2 id="weekScheduleHeading">📆 이번 주 길드 일정</h2><span id="scheduleZone" class="pill">KST</span></div>
 <div id="weekTabs" class="tabs" role="group" aria-label="길드 일정 요일" data-i18n-label="길드 일정 요일"></div>
@@ -820,15 +820,27 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
     frame.srcdoc=html;
     view.append(frame);
   }
-  function sync(){
-    const open=location.hash==='#poster';
-    if(open===!view.hidden)return;
-    if(open){scrollY=window.scrollY;if(!frame)build();view.hidden=false;document.body.classList.add('poster-open');document.title='CATS 일정 포스터 자동생성기';}
-    else{view.hidden=true;document.body.classList.remove('poster-open');document.title=homeTitle;window.scrollTo(0,scrollY);}
+  let pushed=false;
+  function show(){
+    if(!view.hidden)return;
+    scrollY=window.scrollY;if(!frame)build();
+    view.hidden=false;document.body.classList.add('poster-open');document.title='CATS 일정 포스터 자동생성기';
   }
-  addEventListener('hashchange',sync);
-  addEventListener('message',e=>{if(e.data==='cats-close-poster'&&location.hash==='#poster'){history.replaceState(null,'',location.pathname+location.search);sync();}});
-  sync();
+  function hide(){
+    if(view.hidden)return;
+    view.hidden=true;document.body.classList.remove('poster-open');document.title=homeTitle;window.scrollTo(0,scrollY);
+  }
+  // No page navigation at all: some mobile file viewers treat any link (even #hash) as a new file to open.
+  document.querySelector('a.poster-link').addEventListener('click',e=>{
+    e.preventDefault();show();
+    try{history.pushState({catsPoster:true},'');pushed=true}catch(err){pushed=false}
+  });
+  addEventListener('popstate',()=>{pushed=false;hide()});
+  addEventListener('message',e=>{
+    if(e.data!=='cats-close-poster')return;
+    if(pushed){pushed=false;try{history.back();return}catch(err){}}
+    hide();
+  });
 })();
 </script>
 </body>
